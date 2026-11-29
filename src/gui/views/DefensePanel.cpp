@@ -1,21 +1,22 @@
-// DefensePanel.cpp
 #include "gui/views/DefensePanel.h"
-#include "core/defenses/Defender.h"
-#include "core/defenses/ConstantTimeDefense.h"
-#include "core/defenses/PointValidationDefense.h"
-#include "core/defenses/DeterministicNonceDefense.h"
-#include "core/defenses/StrongCurveDefense.h"
-#include "core/curves/CurveFactory.h"
-#include "core/protocols/ProtocolBase.h"
+#include "gui/controllers/DemoController.h"
 #include <QVBoxLayout>
 #include <QCheckBox>
 
 namespace ecc::gui {
 
-DefensePanel::DefensePanel(QWidget* parent) : QWidget(parent) {
+DefensePanel::DefensePanel(DemoController* controller, QWidget* parent)
+    : QWidget(parent), controller_(controller) {
     auto layout = new QVBoxLayout(this);
+
     for (const char* name : {"ConstantTime", "PointValidation", "DeterministicNonce", "StrongCurve"}) {
-        layout->addWidget(new QCheckBox(name, this));
+        auto cb = new QCheckBox(name, this);
+        checkboxes_.push_back(cb);
+        layout->addWidget(cb);
+
+        connect(cb, &QCheckBox::toggled, this, [this, name](bool on) {
+            if (controller_) controller_->toggleDefense(QString::fromLatin1(name), on);
+        });
     }
 }
 

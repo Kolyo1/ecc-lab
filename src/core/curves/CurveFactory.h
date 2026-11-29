@@ -12,5 +12,6 @@ public:
     static void registerStandardCurves();
     static CurveParams secp256k1Params();
     static CurveParams p256Params();
+    static CurveParams smoothOrderParams();
 };
 } // namespace ecc

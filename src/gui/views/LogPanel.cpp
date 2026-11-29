@@ -1,4 +1,3 @@
-
 #include "gui/views/LogPanel.h"
 #include <QVBoxLayout>
 #include <QTextEdit>
@@ -17,6 +16,16 @@ void LogPanel::appendLog(const QString& line) {
     for (auto child : findChildren<QTextEdit*>()) {
         child->append(line);
     }
+}
+
+void LogPanel::appendValue(const QString& label, const QString& value) {
+    appendLog(QString("<span style='color:#4ec9b0;'>[INFO]</span> %1 = %2")
+        .arg(label, value));
+}
+
+void LogPanel::appendTiming(const QString& label, double us) {
+    appendLog(QString("<span style='color:#dcdcaa;'>[TIMING]</span> %1: %2 us")
+        .arg(label).arg(us));
 }
 
 } // namespace ecc::gui

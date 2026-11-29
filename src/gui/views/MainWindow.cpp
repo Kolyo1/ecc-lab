@@ -1,28 +1,28 @@
-#include "MainWindow.h"
-#include "DemoController.h"
-#include "WorkerThread.h"
-#include "CurvePanel.h"
-#include "KeyPanel.h"
-#include "AttackPanel.h"
-#include "DefensePanel.h"
-#include "LogPanel.h"
+#include "gui/views/MainWindow.h"
+#include "gui/controllers/DemoController.h"
+#include "gui/views/CurvePanel.h"
+#include "gui/views/KeyPanel.h"
+#include "gui/views/AttackPanel.h"
+#include "gui/views/DefensePanel.h"
+#include "gui/views/LogPanel.h"
 #include <QTabWidget>
 
 namespace ecc::gui {
 
-    MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent){
-        auto tabs = new QTabWidget(this);
-        setCentralWidget(tabs);
+MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
+    tabs_ = new QTabWidget(this);
+    setCentralWidget(tabs_);
 
-        auto controller = new DemoController(this);
+    controller_ = new DemoController(this);
 
-        tabs->addTab(new CurvePanel(this), "Curves");
-        tabs->addTab(new KeyPanel(this), "Keys");
-        tabs->addTab(new AttackPanel(this), "Attacks");
-        tabs->addTab(new DefensePanel(this), "Defenses");
-        tabs->addTab(new LogPanel(this), "Log");
+    tabs_->addTab(new CurvePanel(this), "Curves");
+    tabs_->addTab(new KeyPanel(this), "Keys");
+    tabs_->addTab(new AttackPanel(this), "Attacks");
+    tabs_->addTab(new DefensePanel(controller_, this), "Defenses");
+    tabs_->addTab(new LogPanel(this), "Log");
 
-        setWindowTitle("ECC Lab");
-        resize(900, 600);
-    }
+    setWindowTitle("ECC Lab");
+    resize(900, 600);
+}
+
 } // namespace ecc::gui

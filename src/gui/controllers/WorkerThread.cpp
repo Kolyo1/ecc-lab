@@ -1,11 +1,5 @@
-#include "WorkerThread.h"
+#include "gui/controllers/WorkerThread.h"
 
 namespace ecc::gui {
-
-    void WorkerThread::run(){
-        emit progress(50);
-        emit progress(100);
-        emit resultReady();
-    }
-
+// run() is defined inline in the header.
 } // namespace ecc::gui

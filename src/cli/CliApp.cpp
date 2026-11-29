@@ -32,12 +32,17 @@ int CliApp::run(const std::vector<std::string>& args) {
 }
 
 int CliApp::cmdInvalidCurve(const std::vector<std::string>& args) {
-    auto curve = CurveFactory::create("secp256k1");
+    auto curve = CurveFactory::create("smooth-11");
     std::shared_ptr<ICurve> sc(curve.release());
     auto protocol = std::make_shared<ECDSA>(sc, std::make_shared<DoubleAndAdd>());
+    protocol->generateKeys();
     auto attack = AttackFactory::create("InvalidCurve", sc, protocol);
 
-    AttackConfig cfg = AttackConfigBuilder().name("InvalidCurve").threads(1).samples(100).build();
+    AttackConfig cfg = AttackConfigBuilder()
+        .name("InvalidCurve").threads(1).samples(100)
+        .target(protocol->keyPair().privateKey)
+        .targetPub(protocol->keyPair().publicKey)
+        .build();
 
     Attacker a;
     a.setAttack(std::shared_ptr<IAttack>(attack.release()));
@@ -51,12 +56,17 @@ int CliApp::cmdInvalidCurve(const std::vector<std::string>& args) {
 }
 
 int CliApp::cmdPohligHellman(const std::vector<std::string>& args) {
-    auto curve = CurveFactory::create("secp256k1");
+    auto curve = CurveFactory::create("smooth-11");
     std::shared_ptr<ICurve> sc(curve.release());
     auto protocol = std::make_shared<ECDSA>(sc, std::make_shared<DoubleAndAdd>());
+    protocol->generateKeys();
     auto attack = AttackFactory::create("PohligHellman", sc, protocol);
 
-    AttackConfig cfg = AttackConfigBuilder().name("PohligHellman").threads(1).build();
+    AttackConfig cfg = AttackConfigBuilder()
+        .name("PohligHellman").threads(1)
+        .target(protocol->keyPair().privateKey)
+        .targetPub(protocol->keyPair().publicKey)
+        .build();
 
     Attacker a;
     a.setAttack(std::shared_ptr<IAttack>(attack.release()));
@@ -70,12 +80,17 @@ int CliApp::cmdPohligHellman(const std::vector<std::string>& args) {
 }
 
 int CliApp::cmdTiming(const std::vector<std::string>& args) {
-    auto curve = CurveFactory::create("secp256k1");
+    auto curve = CurveFactory::create("smooth-11");
     std::shared_ptr<ICurve> sc(curve.release());
     auto protocol = std::make_shared<ECDSA>(sc, std::make_shared<DoubleAndAdd>());
+    protocol->generateKeys();
     auto attack = AttackFactory::create("Timing", sc, protocol);
 
-    AttackConfig cfg = AttackConfigBuilder().name("Timing").samples(200).build();
+    AttackConfig cfg = AttackConfigBuilder()
+        .name("Timing").samples(50)
+        .target(protocol->keyPair().privateKey)
+        .targetPub(protocol->keyPair().publicKey)
+        .build();
 
     Attacker a;
     a.setAttack(std::shared_ptr<IAttack>(attack.release()));

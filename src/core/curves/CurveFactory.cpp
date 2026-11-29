@@ -54,6 +54,20 @@ namespace ecc {
             []() { return std::make_unique<WeierstrassCurve>(secp256k1Params()); });
         CurveRegistry::instance().registerCurve("P-256",
             []() { return std::make_unique<WeierstrassCurve>(p256Params()); });
+        CurveRegistry::instance().registerCurve("smooth-11",
+        [](){return std::make_unique<WeierstrassCurve>(smoothOrderParams());});
+    }
+
+    CurveParams CurveFactory::smoothOrderParams(){
+        CurveParams p;
+        p.name = "smooth-11";
+        p.p = BigInt("11");
+        p.a = BigInt("1");
+        p.b = BigInt("1");
+        p.G = Point{BigInt("1"), BigInt("5"), false};   // generator, order 14 = 2 * 7
+        p.n = BigInt("14");
+        p.h = BigInt("1");
+        return p;
     }
 
 

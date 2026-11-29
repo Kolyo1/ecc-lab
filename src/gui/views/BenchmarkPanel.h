@@ -1,5 +1,7 @@
 #pragma once
 #include <QWidget>
+#include <QTabWidget>
+#include <QPushButton>
 
 namespace ecc::gui {
 
