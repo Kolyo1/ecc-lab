@@ -13,5 +13,6 @@ public:
     static CurveParams secp256k1Params();
     static CurveParams p256Params();
     static CurveParams smoothOrderParams();
+    static CurveParams tinyParams();
 };
 } // namespace ecc

@@ -37,7 +37,12 @@ AttackPanel::AttackPanel(QWidget* parent) : QWidget(parent) {
         steps->clear();
         try {
             CurveFactory::registerStandardCurves();
-            auto curve = CurveFactory::create("smooth-11");
+            std::string curveName = "smooth-11";
+            if (combo->currentText() == "NonceReuse") curveName = "tiny-17";
+            if (combo->currentText() == "InvalidCurve") curveName = "tiny-17";
+            if (combo->currentText() == "Timing") curveName = "tiny-17";
+            auto curve = CurveFactory::create(curveName);
+            if (!curve) curve = CurveFactory::create("smooth-11");
             std::shared_ptr<ICurve> sc(curve.release());
             auto protocol = std::make_shared<ECDSA>(sc, std::make_shared<DoubleAndAdd>());
             protocol->generateKeys();
