@@ -9,6 +9,10 @@ public:
     AttackCommand(Attacker& attacker, AttackConfig cfg);
     void execute() override;
     void undo() override;
+private:
+    Attacker& attacker_;
+    AttackConfig cfg_;
+    AttackResult result_;
 };
 
 } // namespace ecc

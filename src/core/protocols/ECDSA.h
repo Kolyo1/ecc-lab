@@ -13,6 +13,7 @@ public:
     void setMessage(const std::string& m) { msg_ = m; }
     void setPeerPublicKey(const Point& Q) { peerPublicKey_ = Q; }
     void setDeterministic(bool on) { useDeterministic_ = on; }
+    bool isDeterministic() const { return useDeterministic_; }
     const Signature& signature() const { return signature_; }
     bool isValid() const { return valid_; }
 public:

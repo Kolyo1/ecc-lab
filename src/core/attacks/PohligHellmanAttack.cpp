@@ -26,7 +26,7 @@ void PohligHellmanAttack::execute() {
         BigInt d_i("0");
         Point acc = curve_->identity();
         for (BigInt i("0"); i < pe; i = i + BigInt("1")) {
-            if (acc.x == Q_i.x && acc.y == Q_i.y) { d_i = i; break; }
+            if (acc.isInfinity == Q_i.isInfinity && acc.x == Q_i.x && acc.y == Q_i.y) { d_i = i; break; }
             acc = curve_->add(acc, G_i);
         }
 

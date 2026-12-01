@@ -1,5 +1,4 @@
 #include "gui/views/AttackPanel.h"
-#include "core/attacks/AttackRegistry.h"
 #include "core/attacks/AttackFactory.h"
 #include "core/attacks/AttackConfigBuilder.h"
 #include "core/attacks/Attacker.h"
@@ -12,20 +11,14 @@
 #include <QTextEdit>
 #include <QLabel>
 
-
 namespace ecc::gui {
 
-    AttackPanel::AttackPanel(QWidget* parent) : QWidget(parent) {
+AttackPanel::AttackPanel(QWidget* parent) : QWidget(parent) {
     auto layout = new QVBoxLayout(this);
 
     auto combo = new QComboBox(this);
-    for (const auto& name : AttackRegistry::instance().list()) {
-        combo->addItem(QString::fromStdString(name));
-    }
-    if (combo->count() == 0) {
-        for (const char* n : {"NonceReuse", "InvalidCurve", "PohligHellman", "Timing"}) {
-            combo->addItem(n);
-        }
+    for (const char* n : {"NonceReuse", "InvalidCurve", "PohligHellman", "Timing"}) {
+        combo->addItem(n);
     }
     layout->addWidget(combo);
 
@@ -42,31 +35,34 @@ namespace ecc::gui {
     connect(btn, &QPushButton::clicked, this, [combo, result, steps]() {
         result->setText("Running...");
         steps->clear();
-        auto curve = CurveFactory::create("secp256k1");
-        std::shared_ptr<ICurve> sc(curve.release());
-        auto protocol = std::make_shared<ECDSA>(sc, std::make_shared<DoubleAndAdd>());
-        protocol->generateKeys();
-        auto attack = AttackFactory::create(combo->currentText().toStdString(), sc, protocol);
-        if (!attack) { result->setText("Unknown attack"); return; }
+        try {
+            CurveFactory::registerStandardCurves();
+            auto curve = CurveFactory::create("smooth-11");
+            std::shared_ptr<ICurve> sc(curve.release());
+            auto protocol = std::make_shared<ECDSA>(sc, std::make_shared<DoubleAndAdd>());
+            protocol->generateKeys();
+            auto attack = AttackFactory::create(combo->currentText().toStdString(), sc, protocol);
+            if (!attack) { result->setText("Unknown attack"); return; }
 
-        AttackConfig cfg = AttackConfigBuilder()
-            .name(combo->currentText().toStdString())
-            .samples(50)
-            .target(protocol->keyPair().privateKey)
-            .targetPub(protocol->keyPair().publicKey)
-            .build();
+            AttackConfig cfg = AttackConfigBuilder()
+                .name(combo->currentText().toStdString())
+                .samples(50)
+                .target(protocol->keyPair().privateKey)
+                .targetPub(protocol->keyPair().publicKey)
+                .build();
 
-        Attacker a;
-        a.setAttack(std::shared_ptr<IAttack>(attack.release()));
-        auto r = a.launch(cfg);
+            Attacker a;
+            a.setAttack(std::shared_ptr<IAttack>(attack.release()));
+            auto r = a.launch(cfg);
 
-        result->setText(QString("Success: %1 | Elapsed: %2 ms")
-            .arg(r.success ? "YES" : "NO").arg(r.elapsedMs));
-        for (auto& s : r.steps) steps->append(QString::fromStdString("- " + s));
-        if (r.success) steps->append("Recovered: " + QString::fromStdString(r.recoveredKey.toString(16)));
+            result->setText(QString("Success: %1 | Elapsed: %2 ms")
+                .arg(r.success ? "YES" : "NO").arg(r.elapsedMs));
+            for (auto& s : r.steps) steps->append(QString::fromStdString("- " + s));
+            if (r.success) steps->append("Recovered: " + QString::fromStdString(r.recoveredKey.toString(16)));
+        } catch (const std::exception& e) {
+            result->setText(QString("Error: %1").arg(e.what()));
+        }
     });
 }
-
-
 
 } // namespace ecc::gui

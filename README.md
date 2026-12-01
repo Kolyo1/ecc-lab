@@ -18,12 +18,12 @@ Options: `-DECC_BUILD_GUI=OFF`, `-DECC_BUILD_TESTS=OFF`, `-DECC_BUILD_BENCH=ON`.
 ## Run
 
 ```bash
-./build/ecc_cli nonce-reuse          # run nonce-reuse attack demo
+./build/ecc_cli nonce-reuse          # nonce-reuse attack (recovers private key)
 ./build/ecc_cli invalid-curve        # invalid curve attack
 ./build/ecc_cli pohlig-hellman       # Pohlig-Hellman on smooth-order curve
 ./build/ecc_cli timing               # timing attack (naive vs ladder)
-./build/ecc_gui                      # Qt 6 GUI
-./build/ecc_tests                    # run all tests
+./build/ecc_gui                      # Qt 6 GUI (5 tabs)
+./build/ecc_tests                    # run all 62 tests
 ```
 
 ## Architecture
@@ -31,19 +31,20 @@ Options: `-DECC_BUILD_GUI=OFF`, `-DECC_BUILD_TESTS=OFF`, `-DECC_BUILD_BENCH=ON`.
 ```
 src/core/
   bigint/     BigInt + BoostBackend/GmpBackend (bridge pattern)
-  curves/     ICurve, Weierstrass/Montgomery/Edwards, Point, params
+  curves/     ICurve, Weierstrass/Montgomery/Edwards, Point, params, factory/registry
   strategies/ scalar-mul (DoubleAndAdd, MontgomeryLadder) + mod-reduction (Naive, Barrett)
   protocols/  ProtocolBase (template method), ECDH, ECDSA, Schnorr, state machine
-  attacks/    AttackBase (template method), 4 attacks, Attacker, factory/registry/bundle
+  attacks/    AttackBase (template method), 4 attacks, Attacker, factory/registry/bundle, config builder
   defenses/   DefenseBase (template method), 4 defenses, Defender
   observers/  ObservableSubject, Log/Timing/Gui observers
   concurrency/ ThreadPool, ParallelRunner, BenchmarkRunner
   hash/       IHash, Sha256, Rfc6979
   random/     IRandom, SecureRandom
   patterns/   ICommand, CommandQueue, AttackCommand, DefenseCommand
+  math/       Crt, Factorize
   wrappers/   IOpenSSLAdapter, OpenSSLAdapter
 src/cli/      CliApp (one command per demo)
-src/gui/      Qt 6 MVC/MVVM: models, views, controllers, worker thread
+src/gui/      Qt 6 MVC: models, views (panels), controllers, worker thread
 ```
 
 ## Design patterns used
@@ -57,7 +58,7 @@ src/gui/      Qt 6 MVC/MVVM: models, views, controllers, worker thread
 | Registry | `curves/CurveRegistry.h`, `attacks/AttackRegistry.h` |
 | Builder | `curves/CurveParamsBuilder.h`, `attacks/AttackConfigBuilder.h` |
 | Observer | `observers/ObservableSubject.h`, `IObserver.h` |
-| Command | `patterns/ICommand.h`, `CommandQueue.h`, `AttackCommand.h` |
+| Command | `patterns/ICommand.h`, `CommandQueue.h`, `AttackCommand.h`, `DefenseCommand.h` |
 | Composite | `attacks/AttackBundle.h` |
 | State | `protocols/IProtocolState.h` |
 | Adapter | `wrappers/IOpenSSLAdapter.h`, `OpenSSLAdapter.h` |
@@ -74,7 +75,7 @@ src/gui/      Qt 6 MVC/MVVM: models, views, controllers, worker thread
 ## Tests
 
 ```bash
-./build/ecc_tests                    # all 62 tests
+./build/ecc_tests                    # all 62 tests, 1347 assertions
 ./build/ecc_tests "[BigInt]"          # filter by tag
 ```
 
@@ -82,7 +83,7 @@ Test files: `test_bigint`, `test_curves`, `test_strategies`, `test_protocols`, `
 
 ## External libraries
 
-GMP, Boost.Multiprecision, OpenSSL, Catch2, Google Benchmark, RapidCheck, nlohmann-json, spdlog, Qt 6. (GMP backend is a stub; Boost backend is the default.)
+Boost.Multiprecision, OpenSSL, Catch2, Qt 6. (GMP backend is a stub; Boost backend is the default.)
 
 ## License
 

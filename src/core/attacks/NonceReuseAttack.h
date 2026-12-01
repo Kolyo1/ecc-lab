@@ -17,6 +17,7 @@ private:
     BigInt r_, s1_, s2_, z1_, z2_;
     BigInt targetKey_;
     BigInt recoveredD_;
+    bool defenseActive_ = false;
 };
 
 } // namespace ecc

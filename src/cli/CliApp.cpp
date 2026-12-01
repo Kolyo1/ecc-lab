@@ -5,6 +5,10 @@
 #include "core/attacks/AttackFactory.h"
 #include "core/attacks/AttackConfigBuilder.h"
 #include "core/attacks/Attacker.h"
+#include "core/concurrency/BenchmarkRunner.h"
+#include "core/concurrency/ThreadPool.h"
+#include "core/concurrency/ParallelRunner.h"
+#include "core/concurrency/BenchmarkRunner.h"
 #include <iostream>
 #include <string>
 #include <memory>
@@ -87,7 +91,7 @@ int CliApp::cmdTiming(const std::vector<std::string>& args) {
     auto attack = AttackFactory::create("Timing", sc, protocol);
 
     AttackConfig cfg = AttackConfigBuilder()
-        .name("Timing").samples(50)
+        .name("Timing").samples(10)
         .target(protocol->keyPair().privateKey)
         .targetPub(protocol->keyPair().publicKey)
         .build();
@@ -126,7 +130,32 @@ int CliApp::cmdNonceReuse(const std::vector<std::string>& args) {
 }
 
 int CliApp::cmdBenchmark(const std::vector<std::string>& args) {
-    std::cout << "Benchmark: not yet implemented\n";
+    std::cout << "Benchmarking scalar multiplication...\n";
+
+    BenchmarkRunner runner;
+    auto entries = runner.measureSpeedup(
+        [](unsigned threads) {
+            auto curve = CurveFactory::create("secp256k1");
+            std::shared_ptr<ICurve> sc(curve.release());
+            auto strat = std::make_shared<DoubleAndAdd>();
+            Point G = sc->params().G;
+            std::vector<BigInt> scalars(100, BigInt("12345"));
+
+            ThreadPool pool(threads);
+            ParallelRunner pr(pool);
+            pr.parallelFor(0, scalars.size(), [&sc, &strat, &scalars, &G](std::size_t i) {
+                sc->setScalarMulStrategy(strat);
+                sc->scalarMul(scalars[i], G);
+            });
+        },
+        {1, 2, 4, 8}
+    );
+
+    std::cout << "\nThreads | Time (ms)\n";
+    std::cout << "--------|----------\n";
+    for (const auto& e : entries) {
+        std::cout << e.threads << "       | " << e.ms << "\n";
+    }
     return 0;
 }
 

@@ -6,6 +6,8 @@ namespace ecc {
         targetD_ = cfg.targetKey;   // the real d (demo only)
         weakPoints_.clear();
         weakPoints_.push_back({ Point{ BigInt("0"), BigInt("0"), false }, BigInt("2") });
+        weakPoints_.push_back({ Point{ BigInt("1"), BigInt("4"), false }, BigInt("3") });
+        weakPoints_.push_back({ Point{ BigInt("1"), BigInt("1"), false }, BigInt("5") });
     }
     void InvalidCurveAttack::execute(){
         residues_.clear();
@@ -16,12 +18,13 @@ namespace ecc {
             Point acc = curve_->identity();
 
             for(BigInt i("0"); i < q; i = i + BigInt("1")){
-                if(acc.x == S.x && acc.y == S.y){ residue = i; break;}
+                if(acc.isInfinity == S.isInfinity && acc.x == S.x && acc.y == S.y){ residue = i; break;}
                 acc = curve_->add(acc, P);
             }
             residues_.push_back(residue);
         }
     }
+    
     void InvalidCurveAttack::analyze(){
         std::vector<BigInt> moduli;
         for(const auto& [P, q] : weakPoints_) moduli.push_back(q);
