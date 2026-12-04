@@ -12,8 +12,10 @@ option(ECC_BUILD_FUZZ       "Build libFuzzer targets (clang)" OFF)
 
 # ---- external libraries (adjust to your setup / vcpkg / Conan) ----
 find_package(Threads REQUIRED)
-# find_package(GMP REQUIRED)          # week 4: no CMake config on Homebrew; use find_library then
-# find_package(Boost REQUIRED)        # not needed: Boost backend is header-only (cpp_int)
+# GMP - no CMake config on Homebrew; use find_library then
+find_library(GMP_LIBRARY NAMES gmp gmp.a)
+find_library(GMPXX_LIBRARY NAMES gmpxx gmpxx.a)
+find_path(GMP_INCLUDE_DIR NAMES gmp.h)
 find_package(OpenSSL 3 REQUIRED)
 find_package(nlohmann_json REQUIRED)
 find_package(spdlog REQUIRED)
@@ -23,6 +25,15 @@ file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS src/core/*.cpp)
 add_library(ecc_core STATIC ${CORE_SOURCES})
 target_include_directories(ecc_core PUBLIC src /opt/homebrew/include)
 target_link_libraries(ecc_core PUBLIC Threads::Threads OpenSSL::Crypto)
+
+if(GMP_LIBRARY AND GMPXX_LIBRARY AND GMP_INCLUDE_DIR)
+    target_include_directories(ecc_core PUBLIC ${GMP_INCLUDE_DIR})
+    target_link_libraries(ecc_core PUBLIC ${GMP_LIBRARY} ${GMPXX_LIBRARY})
+    set(ECC_HAVE_GMP TRUE)
+    message(STATUS "GMP found: ${GMP_LIBRARY}")
+else()
+    message(STATUS "GMP not found - GmpBackend will be stub-only")
+endif()
 
 # ---- CLI ----
 file(GLOB CLI_SOURCES CONFIGURE_DEPENDS src/cli/*.cpp)

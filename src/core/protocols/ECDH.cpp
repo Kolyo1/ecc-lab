@@ -9,6 +9,9 @@ void ECDH::generateKeys() {
 }
 
 void ECDH::performStep() {
+    if (validatePoints_ && !curve_->isOnCurve(peerPublicKey_)) {
+        throw std::runtime_error("Invalid curve point: peer public key not on curve");
+    }
     sharedSecret_ = curve_->scalarMul(keyPair().privateKey, peerPublicKey_);
 }
 

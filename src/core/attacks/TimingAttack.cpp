@@ -23,7 +23,7 @@ namespace ecc {
             curve_->setScalarMulStrategy(ladder_);
             curve_->scalarMul(BigInt("42"), G);
         }
-    } 
+    }
 
     void TimingAttack::execute(){
         const BigInt& n = curve_->params().n;
@@ -43,37 +43,40 @@ namespace ecc {
             BigInt tmp = k;
             while(tmp > BigInt("0")) { if(tmp.testBit(0)) ++hw; tmp = tmp >> 1; }
             hammingWeights_.push_back(hw);
+        }
 
-            curve_->setScalarMulStrategy(naive_);
-            for(unsigned i = 0; i < samples_; ++i){
-                auto t0 = std::chrono::high_resolution_clock::now();
-                curve_->scalarMul(scalars[i], G);
-                auto t1 = std::chrono::high_resolution_clock::now();
-                double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
-                naiveTimes_.push_back(us);
-                byWeight_[hammingWeights_[i]].push_back(us);
-            }
+        // Measure naive (DoubleAndAdd)
+        curve_->setScalarMulStrategy(naive_);
+        for(unsigned i = 0; i < samples_; ++i){
+            auto t0 = std::chrono::high_resolution_clock::now();
+            curve_->scalarMul(scalars[i], G);
+            auto t1 = std::chrono::high_resolution_clock::now();
+            double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
+            naiveTimes_.push_back(us);
+            byWeight_[hammingWeights_[i]].push_back(us);
+        }
 
-            curve_->setScalarMulStrategy(ladder_);
-            for(unsigned i = 0; i < samples_; ++i){
-                auto t0 = std::chrono::high_resolution_clock::now();
-                curve_->scalarMul(scalars[i], G);
-                auto t1 = std::chrono::high_resolution_clock::now();
-                double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
-                ladderTimes_.push_back(us);
-            }
+        // Measure ladder (MontgomeryLadder)
+        curve_->setScalarMulStrategy(ladder_);
+        for(unsigned i = 0; i < samples_; ++i){
+            auto t0 = std::chrono::high_resolution_clock::now();
+            curve_->scalarMul(scalars[i], G);
+            auto t1 = std::chrono::high_resolution_clock::now();
+            double us = std::chrono::duration<double, std::micro>(t1 - t0).count();
+            ladderTimes_.push_back(us);
         }
     }
 
     void TimingAttack::analyze(){
-        std::map<int, std::vector<double>> byWeight;
+        // Build mapping from Hamming weight to timing samples
+        std::map<int, std::vector<double>> naiveByWeight;
         for(std::size_t i = 0; i < samples_; ++i){
-            byWeight[hammingWeights_[i]].push_back(naiveTimes_[i]);
+            byWeight_[hammingWeights_[i]].push_back(naiveTimes_[i]);
         }
-        for(const auto& [w, times] : byWeight){
+        for(const auto& [w, times] : byWeight_){
             double sum = 0.0;
             for(double t : times) sum += t;
-            meanLadderByWeight_[w] = times.empty() ? 0.0 : sum / times.size();
+            meanNaiveByWeight_[w] = times.empty() ? 0.0 : sum / times.size();
         }
 
         std::map<int, std::vector<double>> byWeightLadder;
@@ -90,8 +93,8 @@ namespace ecc {
             auto itMin = meanNaiveByWeight_.begin();
             auto itMax = std::prev(meanNaiveByWeight_.end());
             double base = itMin->second;
-            naiveCorrleation_ = (base > 0) ? (itMax->second - base) / base : 0.0;
-            naiveLeaks_ = (naiveCorrleation_ > 0.05);
+            naiveCorrelation_ = (base > 0) ? (itMax->second - base) / base : 0.0;
+            naiveLeaks_ = (naiveCorrelation_ > 0.05);
         }
 
         if(meanLadderByWeight_.size() >= 2){

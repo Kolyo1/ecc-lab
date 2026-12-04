@@ -26,7 +26,7 @@ private:
     std::shared_ptr<IScalarMulStrategy> ladder_;
     std::map<int, double> meanNaiveByWeight_;
     std::map<int, double> meanLadderByWeight_;
-    double naiveCorrleation_ = 0.0;
+    double naiveCorrelation_ = 0.0;
     double ladderCorrelation_ = 0.0;
     bool naiveLeaks_ = false;
     bool ladderConstant_ = false;

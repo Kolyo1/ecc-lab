@@ -3,7 +3,6 @@
 #include "core/random/SecureRandom.h"
 #include "core/protocols/ECDSA.h"
 
-
 namespace ecc {
 
 static BigInt toBigInt(const std::vector<unsigned char>& bytes) {
@@ -27,17 +26,31 @@ void NonceReuseAttack::prepare(const AttackConfig& cfg) {
         return;
     }
 
-    BigInt k = SecureRandom().inRange(BigInt("1"), n - BigInt("1"));
+    // Generate nonce k. Retry if kDen == 0 (z1 == z2 mod n) or r_ == 0,
+    // since both would cause division by zero in execute().
+    while (true) {
+        BigInt k = SecureRandom().inRange(BigInt("1"), n - BigInt("1"));
 
-    Point R = curve_->scalarMul(k, G);
-    r_ = R.x % n;
-    Sha256 h1; h1.update(m1_); auto d1 = h1.finalize();
-    z1_ = toBigInt(d1) % n;
-    s1_ = (k.modInverse(n) * (z1_ + r_ * cfg.targetKey)) % n;
+        Point R = curve_->scalarMul(k, G);
+        r_ = R.x % n;
 
-    Sha256 h2; h2.update(m2_); auto d2 = h2.finalize();
-    z2_ = toBigInt(d2) % n;
-    s2_ = (k.modInverse(n) * (z2_ + r_ * cfg.targetKey)) % n;
+        Sha256 h1; h1.update(m1_); auto d1 = h1.finalize();
+        z1_ = toBigInt(d1) % n;
+
+        Sha256 h2; h2.update(m2_); auto d2 = h2.finalize();
+        z2_ = toBigInt(d2) % n;
+
+        BigInt kDen = (z1_ - z2_) % n;
+        if (kDen < BigInt("0")) kDen = kDen + n;
+
+        if (r_ == BigInt("0") || kDen == BigInt("0")) {
+            continue;  // retry with a new nonce
+        }
+
+        s1_ = (k.modInverse(n) * (z1_ + r_ * cfg.targetKey)) % n;
+        s2_ = (k.modInverse(n) * (z2_ + r_ * cfg.targetKey)) % n;
+        break;
+    }
 }
 
 void NonceReuseAttack::execute() {
